@@ -1,7 +1,8 @@
-/* VOICE: 木のおもちゃ箱のように温かく、遊び心のある落ちものパズル
+/* WOOD STACK
+   VOICE: 木のおもちゃ箱のように温かく、遊び心のある落ちものパズル
    IDEA: 色を塗った木の積み木を、くるみ材の箱に積んでいく
    PICTURE: 盤面そのもの。面取りした積み木ブロックと木目のケース
-   COLOUR and TYPE: メープル地・くるみの盤・朱色アクセント / Zen Maru Gothic
+   COLOUR and TYPE: メープル地・くるみの盤・朱色アクセント / ロゴ Fredoka・本文 Zen Maru Gothic
    LAYOUT: 上に題、中央に盤と右にホールド/ネクスト/スコア、下に操作ボタン1列 */
 :root{color-scheme:light dark;
 --bg:light-dark(#e7c08a,#3a2718);--case:light-dark(#c98a4b,#5a3b22);--case2:light-dark(#b0733a,#4a301b);
@@ -15,8 +16,9 @@ button{font:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .wrap{max-width:560px;margin:0 auto;padding:10px 12px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 header{display:flex;align-items:center;gap:8px}
-h1{margin:0;font-size:26px;font-weight:900;line-height:1.05;letter-spacing:.02em;flex:1}
+h1{margin:0;font:700 clamp(22px,6.4vw,28px)/1.05 Fredoka,"Zen Maru Gothic",system-ui,sans-serif;letter-spacing:.03em;flex:1;white-space:nowrap}
 h1 b{color:var(--acc)}
+@media(max-width:379px){.chip{display:none}}
 .chip{font-size:13px;font-weight:700;background:var(--btn);border-radius:999px;padding:4px 10px;white-space:nowrap}
 .pause{font-weight:700;font-size:15px;color:var(--ink);background:var(--btn);border:2px solid var(--case2);border-radius:12px;min-height:44px;padding:0 14px;white-space:nowrap}
 .pause:disabled{opacity:.45;cursor:default}

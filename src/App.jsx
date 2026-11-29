@@ -4,7 +4,7 @@ import Board from './components/Board.jsx';
 import Preview from './components/Preview.jsx';
 import Controls from './components/Controls.jsx';
 import { Menu, Pause, Result } from './components/Screens.jsx';
-import { sfx, setSoundEnabled, unlockAudio, vibrate } from './lib/sound.js';
+import { canVibrate, haptic, sfx, setSoundEnabled, unlockAudio, vibrate } from './lib/sound.js';
 import { addRecord, formatTime, loadRanks, loadSettings, saveSettings } from './lib/storage.js';
 
 const KEYS = {
@@ -82,12 +82,18 @@ export default function App() {
     else if (a === 'hold') g.hold();
   }, []);
 
+  // iPhone の触覚はタップの処理の中でしか効かないので、即落下はここで鳴らす
+  const tapFeedback = useCallback((a) => {
+    if (a === 'drop' && !canVibrate && settingsRef.current.vibrate) haptic();
+  }, []);
+
   const press = useCallback((a) => {
     unlockAudio();
     if (screenRef.current !== 'play') return;
     act(a);
+    tapFeedback(a);
     if (REPEAT[a]) held.current[a] = { t: 0, first: true };
-  }, [act]);
+  }, [act, tapFeedback]);
 
   const release = useCallback((a) => {
     delete held.current[a];
@@ -228,14 +234,14 @@ export default function App() {
   return (
     <div className="wrap" ref={wrapRef}>
       <header>
-        <h1>つみき<b>落とし</b></h1>
+        <h1>WOOD <b>STACK</b></h1>
         {playing && <span className="chip">{m.name}</span>}
         <button type="button" className="pause" onClick={pause} disabled={!playing}>
           {screen === 'pause' ? 'つづける' : '一時停止'}
         </button>
       </header>
       <div className="case" style={{ gridTemplateColumns: `${W * cell}px minmax(0,1fr)` }}>
-        <Board gameRef={gameRef} cell={cell} ghost={settings.ghost} onAction={(a, d) => { unlockAudio(); act(a, d); }}>
+        <Board gameRef={gameRef} cell={cell} ghost={settings.ghost} onAction={(a, d) => { unlockAudio(); act(a, d); if (screenRef.current === 'play') tapFeedback(a); }}>
           <div className="pops" aria-live="polite">
             {popups.map((p) => (
               <div key={p.id} className={p.big ? 'pop big' : 'pop'}>
@@ -256,7 +262,7 @@ export default function App() {
           </div>
         </div>
         {screen === 'menu' && (
-          <Menu ranks={ranks} settings={settings} onStart={start} onSetting={(k, v) => setSettings((s) => ({ ...s, [k]: v }))} />
+          <Menu ranks={ranks} settings={settings} onStart={start} onSetting={(k, v) => { if (k === 'vibrate' && v) haptic(); if (k === 'sound' && v) { setSoundEnabled(true); unlockAudio(); sfx.rotate(); } setSettings((s) => ({ ...s, [k]: v })); }} />
         )}
         {screen === 'pause' && <Pause onResume={pause} onQuit={() => { gameRef.current = null; setHud(null); setScreen('menu'); }} />}
         {screen === 'result' && result && (
