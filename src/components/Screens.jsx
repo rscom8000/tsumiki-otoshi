@@ -26,7 +26,7 @@ export function Menu({ ranks, settings, onStart, onSetting }) {
       <div className="ov">
         <h3>{MODES[view].name}の記録</h3>
         <RankList mode={view} list={ranks[view]} />
-        <button type="button" className="ghost-btn" onClick={() => setView(null)}>もどる</button>
+        <button type="button" className="ghost-btn wood" onClick={() => setView(null)}>もどる</button>
       </div>
     );
   }
@@ -36,7 +36,7 @@ export function Menu({ ranks, settings, onStart, onSetting }) {
       <div className="modes">
         {Object.entries(MODES).map(([id, m]) => (
           <div key={id} className="mode">
-            <button type="button" className="go" onClick={() => onStart(id)}>{m.name}</button>
+            <button type="button" className="go painted" onClick={() => onStart(id)}>{m.name}</button>
             <p>{m.desc}</p>
             <button type="button" className="best" onClick={() => setView(id)}>
               ベスト {ranks[id][0] ? recordText(id, ranks[id][0]) : '—'} ›
@@ -59,8 +59,8 @@ export function Pause({ onResume, onQuit }) {
   return (
     <div className="ov">
       <h3>一時停止</h3>
-      <button type="button" className="go" onClick={onResume}>つづける</button>
-      <button type="button" className="ghost-btn" onClick={onQuit}>やめてメニューへ</button>
+      <button type="button" className="go painted" onClick={onResume}>つづける</button>
+      <button type="button" className="ghost-btn wood" onClick={onQuit}>やめてメニューへ</button>
     </div>
   );
 }
@@ -89,8 +89,8 @@ export function Result({ result, onRetry, onMenu }) {
       </dl>
       {timeMode && !cleared ? null : <RankList mode={mode} list={ranks[mode]} highlight={place} />}
       <div className="btns">
-        <button type="button" className="go" onClick={onRetry}>もう一回</button>
-        <button type="button" className="ghost-btn" onClick={onMenu}>メニュー</button>
+        <button type="button" className="go painted" onClick={onRetry}>もう一回</button>
+        <button type="button" className="ghost-btn wood" onClick={onMenu}>メニュー</button>
       </div>
     </div>
   );

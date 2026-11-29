@@ -235,8 +235,8 @@ export default function App() {
     <div className="wrap" ref={wrapRef}>
       <header>
         <h1>WOOD <b>STACK</b></h1>
-        {playing && <span className="chip">{m.name}</span>}
-        <button type="button" className="pause" onClick={pause} disabled={!playing}>
+        {playing && <span className="chip wood">{m.name}</span>}
+        <button type="button" className="pause wood" onClick={pause} disabled={!playing}>
           {screen === 'pause' ? 'つづける' : '一時停止'}
         </button>
       </header>

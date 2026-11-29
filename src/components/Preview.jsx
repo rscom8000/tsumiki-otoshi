@@ -23,7 +23,7 @@ export default function Preview({ pieces, slot, dim = false }) {
       const ox = (w - cols.length * bs) / 2 - cols[0] * bs;
       const oy = i * slot + (slot - rows.length * bs) / 2 - rows[0] * bs;
       for (let y = 0; y < m.length; y++) {
-        for (let x = 0; x < m.length; x++) if (m[y][x]) drawBlock(c, ox + x * bs, oy + y * bs, bs, COLORS[k], dim ? 0.4 : 1);
+        for (let x = 0; x < m.length; x++) if (m[y][x]) drawBlock(c, ox + x * bs, oy + y * bs, bs, COLORS[k], dim ? 0.4 : 1, x + y * 2);
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

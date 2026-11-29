@@ -4,7 +4,7 @@ const BUTTONS = [
   { a: 'right', icon: '▶', label: '右' },
   { a: 'rot', icon: '⟳', label: '回転' },
   { a: 'down', icon: '▼', label: '下' },
-  { a: 'drop', icon: '⤓', label: '即落下', cls: 'hd' },
+  { a: 'drop', icon: '⤓', label: '即落下', cls: 'painted' },
   { a: 'hold', icon: '⇄', label: 'ホールド' },
 ];
 
@@ -15,7 +15,7 @@ export default function Controls({ onPress, onRelease }) {
         <button
           key={b.a}
           type="button"
-          className={b.cls}
+          className={b.cls || 'wood'}
           aria-label={b.label}
           onPointerDown={(e) => {
             e.preventDefault();
