@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>つみき落とし</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 木のおもちゃ箱のように温かく、遊び心のある落ちものパズル
+   IDEA: 色を塗った木の積み木を、くるみ材の箱に積んでいく
+   PICTURE: 盤面そのもの。面取りした積み木ブロックと木目のケース
+   COLOUR and TYPE: メープル地・くるみの盤・朱色アクセント / Zen Maru Gothic
+   LAYOUT: 上に小さな題とスコア、中央に盤と右にホールド/ネクスト、下に大きな操作ボタン */
+:root{color-scheme:light dark;
+--bg:light-dark(#e7c08a,#3a2718);--case:light-dark(#c98a4b,#5a3b22);--case2:light-dark(#b0733a,#4a301b);
+--ink:light-dark(#3b2412,#f6e4c8);--soft:light-dark(#6b4426,#d9bf98);--board:#24170e;--acc:#e0482f;--btn:light-dark(#f7e3c2,#6d4a2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip;
+ background-image:repeating-linear-gradient(92deg,rgba(0,0,0,.035) 0 2px,transparent 2px 9px);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.wrap{max-width:560px;margin:0 auto;padding:10px 12px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1{margin:0;font-size:26px;font-weight:900;line-height:1.05;letter-spacing:.02em}
+h1 b{color:var(--acc)}
+.pause{font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:var(--btn);border:2px solid var(--case2);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer}
+.case{background:linear-gradient(180deg,var(--case),var(--case2));border-radius:18px;padding:10px;box-shadow:0 6px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.25);display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start}
+.bwrap{position:relative;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 3px rgba(0,0,0,.35)}
+#board{display:block;touch-action:none}
+.side{display:flex;flex-direction:column;gap:8px}
+.box{background:rgba(0,0,0,.18);border-radius:10px;padding:6px 8px;color:#fff6e6}
+.box h2{margin:0 0 2px;font-size:13px;font-weight:700;opacity:.85}
+.box canvas{display:block;width:100%}
+.num{font-size:20px;font-weight:900;line-height:1.1;text-align:right;font-variant-numeric:tabular-nums}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(20,12,6,.78);color:#fff3dd;text-align:center;padding:16px}
+.ov[hidden]{display:none}
+.ov h3{margin:0;font-size:28px;font-weight:900;line-height:1.1}
+.ov p{margin:0;font-size:14px;opacity:.9}
+.go{font:inherit;font-weight:900;font-size:18px;color:#fff;background:var(--acc);border:0;border-radius:14px;min-height:52px;padding:0 28px;box-shadow:0 4px 0 #9b2a17;cursor:pointer}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #9b2a17}
+.st .row{display:flex;justify-content:space-between;gap:4px;font-size:13px;margin-top:3px}.st .row b{font-variant-numeric:tabular-nums}
+.pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.pad button{font:inherit;font-weight:900;font-size:22px;color:var(--ink);background:var(--btn);border:2px solid var(--case2);border-radius:14px;min-height:56px;box-shadow:0 4px 0 var(--case2);cursor:pointer;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.pad button small{font-size:11px;font-weight:700;margin-top:3px;color:var(--soft)}
+.pad button.on,.pad button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--case2)}
+.pad .hd{background:var(--acc);color:#fff;border-color:#9b2a17;box-shadow:0 4px 0 #9b2a17}.pad .hd small{color:#ffe2d8}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.keys{font-size:13px;color:var(--soft);margin:0;text-align:center}
+@media(hover:none){.keys{display:none}}
+@media(prefers-reduced-motion:reduce){.pad button,.go{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header><h1>つみき<b>落とし</b></h1><button class="pause" id="pauseBtn" aria-label="一時停止">一時停止</button></header>
+ <div class="case">
+  <div class="bwrap" id="bwrap">
+   <canvas id="board" aria-label="ゲーム盤面"></canvas>
+   <div class="ov" id="ov">
+    <h3 id="ovT">つみき落とし</h3>
+    <p id="ovP">そろった横一列が消えます。<br>盤面タップで回転・下フリックで即落下</p>
+    <button class="go" id="goBtn">スタート</button>
+   </div>
+  </div>
+  <div class="side">
+   <div class="box"><h2>ホールド</h2><canvas id="hold"></canvas></div>
+   <div class="box"><h2>ネクスト</h2><canvas id="next"></canvas></div>
+   <div class="box st">
+    <h2>スコア</h2><div class="num" id="score">0</div>
+    <div class="row"><span>ライン</span><b id="lines">0</b></div>
+    <div class="row"><span>レベル</span><b id="level">1</b></div>
+    <div class="row"><span>ベスト</span><b id="best">0</b></div>
+   </div>
+  </div>
+ </div>
+ <div class="pad">
+  <button data-a="left" aria-label="左へ">◀<small>左</small></button>
+  <button data-a="right" aria-label="右へ">▶<small>右</small></button>
+  <button data-a="rot" aria-label="回転">⟳<small>回転</small></button>
+  <button data-a="down" aria-label="ゆっくり落とす">▼<small>下</small></button>
+  <button data-a="drop" class="hd" aria-label="即落下">⤓<small>即落下</small></button>
+  <button data-a="hold" aria-label="ホールド">⇄<small>ホールド</small></button>
+ </div>
+ <p class="keys">← → 移動 / ↑・X 回転 / Z 左回転 / ↓ 下 / スペース 即落下 / C ホールド / P 一時停止</p>
+</div>
+<script>
+{
+const W=10,H=20;
+const COL={I:'#3fa7d6',O:'#f2c14e',T:'#a565b0',S:'#6dbb5a',Z:'#e25a4a',J:'#3d6fc4',L:'#f08a3c'};
+const SH={I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1],[0,0,0]],
+ S:[[0,1,1],[1,1,0],[0,0,0]],Z:[[1,1,0],[0,1,1],[0,0,0]],J:[[1,0,0],[1,1,1],[0,0,0]],L:[[0,0,1],[1,1,1],[0,0,0]]};
+const $=id=>document.getElementById(id);
+const cv=$('board'),ctx=cv.getContext('2d'),hc=$('hold'),hx=hc.getContext('2d'),nc=$('next'),nx=nc.getContext('2d');
+let grid,cur,bag,queue,held,canHold,score,lines,level,dropAcc,lockT,lockMoves,state='title',clearing=null,clearT=0,last=0,cell=24;
+let best=0;try{best=+localStorage.getItem('tsumiki-best')||0}catch(e){}
+$('best').textContent=best;
+
+const rot=(m,d)=>{const n=m.length,r=m.map(x=>x.slice());for(let y=0;y<n;y++)for(let x=0;x<n;x++)r[y][x]=d>0?m[n-1-x][y]:m[x][n-1-y];return r};
+const fill=()=>{const b=Object.keys(SH);for(let i=b.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[b[i],b[j]]=[b[j],b[i]]}return b};
+const take=()=>{while(queue.length<4){if(!bag.length)bag=fill();queue.push(bag.pop())}return queue.shift()};
+const mk=k=>({k,m:SH[k].map(r=>r.slice()),x:k==='O'?4:3,y:k==='I'?-1:0});
+const hit=(p,dx=0,dy=0,m=p.m)=>{for(let y=0;y<m.length;y++)for(let x=0;x<m.length;x++)if(m[y][x]){const gx=p.x+x+dx,gy=p.y+y+dy;if(gx<0||gx>=W||gy>=H)return true;if(gy>=0&&grid[gy][gx])return true}return false};
+
+function spawn(k){cur=mk(k||take());canHold=k?canHold:true;dropAcc=0;lockT=0;lockMoves=0;if(hit(cur))over()}
+function reset(){grid=Array.from({length:H},()=>Array(W).fill(null));bag=[];queue=[];held=null;canHold=true;score=0;lines=0;level=1;clearing=null;spawn();ui()}
+function speed(){return Math.max(50,800*Math.pow(.84,level-1))}
+function touchLock(){if(lockT>0&&lockMoves<15){lockT=0;lockMoves++}}
+function move(dx){if(state!=='play'||clearing)return;if(!hit(cur,dx,0)){cur.x+=dx;touchLock()}}
+function turn(d){if(state!=='play'||clearing||cur.k==='O')return;const m=rot(cur.m,d);
+ for(const[ox,oy]of[[0,0],[-1,0],[1,0],[0,-1],[-2,0],[2,0],[-1,-1],[1,-1]])if(!hit(cur,ox,oy,m)){cur.m=m;cur.x+=ox;cur.y+=oy;touchLock();return}}
+function soft(){if(state!=='play'||clearing)return;if(!hit(cur,0,1)){cur.y++;score+=1;dropAcc=0;ui()}}
+function hard(){if(state!=='play'||clearing)return;let n=0;while(!hit(cur,0,1)){cur.y++;n++}score+=n*2;lock()}
+function hold(){if(state!=='play'||clearing||!canHold)return;const k=cur.k;if(held){const h=held;held=k;spawn(h)}else{held=k;spawn()}canHold=false;ui()}
+function lock(){for(let y=0;y<cur.m.length;y++)for(let x=0;x<cur.m.length;x++)if(cur.m[y][x]){const gy=cur.y+y;if(gy<0){over();return}grid[gy][cur.x+x]=cur.k}
+ const full=[];grid.forEach((r,i)=>{if(r.every(Boolean))full.push(i)});cur=null;
+ if(full.length){clearing=full;clearT=0;score+=[0,100,300,500,800][full.length]*level}else spawn();ui()}
+function finishClear(){const keep=grid.filter((_,i)=>!clearing.includes(i));lines+=clearing.length;
+ while(keep.length<H)keep.unshift(Array(W).fill(null));grid=keep;clearing=null;level=Math.floor(lines/10)+1;spawn();ui()}
+function over(){state='over';if(score>best){best=score;try{localStorage.setItem('tsumiki-best',best)}catch(e){}}ui();
+ show('ゲームオーバー',`スコア ${score.toLocaleString()} ・ ${lines} ライン<br>ベスト ${best.toLocaleString()}`,'もう一回')}
+function show(t,p,b){$('ovT').textContent=t;$('ovP').innerHTML=p;$('goBtn').textContent=b;$('ov').hidden=false}
+function start(){if(state==='pause'){state='play';$('ov').hidden=true;last=performance.now();return}reset();state='play';$('ov').hidden=true;last=performance.now()}
+function pause(){if(state==='play'){state='pause';show('一時停止','つづきから遊べます','つづける')}else if(state==='pause')start()}
+function ui(){$('score').textContent=score.toLocaleString();$('lines').textContent=lines;$('level').textContent=level;$('best').textContent=Math.max(best,score).toLocaleString();drawSide()}
+
+function block(c,x,y,s,col,a=1){c.globalAlpha=a;const b=Math.max(2,s*.14);
+ c.fillStyle=col;c.fillRect(x,y,s,s);
+ c.fillStyle='rgba(255,255,255,.38)';c.beginPath();c.moveTo(x,y);c.lineTo(x+s,y);c.lineTo(x+s-b,y+b);c.lineTo(x+b,y+b);c.lineTo(x+b,y+s-b);c.lineTo(x,y+s);c.fill();
+ c.fillStyle='rgba(0,0,0,.28)';c.beginPath();c.moveTo(x+s,y+s);c.lineTo(x,y+s);c.lineTo(x+b,y+s-b);c.lineTo(x+s-b,y+s-b);c.lineTo(x+s-b,y+b);c.lineTo(x+s,y);c.fill();
+ c.fillStyle='rgba(255,255,255,.12)';c.fillRect(x+s*.32,y+s*.32,s*.36,s*.36);
+ c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=1;c.strokeRect(x+.5,y+.5,s-1,s-1);c.globalAlpha=1}
+function draw(){const s=cell;ctx.fillStyle='#24170e';ctx.fillRect(0,0,W*s,H*s);
+ ctx.strokeStyle='rgba(255,220,170,.06)';ctx.lineWidth=1;
+ for(let x=1;x<W;x++){ctx.beginPath();ctx.moveTo(x*s+.5,0);ctx.lineTo(x*s+.5,H*s);ctx.stroke()}
+ for(let y=1;y<H;y++){ctx.beginPath();ctx.moveTo(0,y*s+.5);ctx.lineTo(W*s,y*s+.5);ctx.stroke()}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(grid&&grid[y][x])block(ctx,x*s,y*s,s,COL[grid[y][x]]);
+ if(clearing){const t=Math.min(1,clearT/220);ctx.fillStyle=`rgba(255,245,220,${.85*(1-t)+.15})`;
+  for(const r of clearing)ctx.fillRect(W*s*t/2,r*s,W*s*(1-t),s)}
+ if(cur&&state!=='title'){let g=0;while(!hit(cur,0,g+1))g++;
+  for(let y=0;y<cur.m.length;y++)for(let x=0;x<cur.m.length;x++)if(cur.m[y][x]){
+   const px=(cur.x+x)*s,gy=(cur.y+y+g)*s;ctx.strokeStyle=COL[cur.k];ctx.globalAlpha=.55;ctx.lineWidth=2;ctx.strokeRect(px+2,gy+2,s-4,s-4);ctx.globalAlpha=1;
+   if(cur.y+y>=0)block(ctx,px,(cur.y+y)*s,s,COL[cur.k])}}}
+function mini(c,cnv,keys,a){const w=cnv.clientWidth,each=Math.min(w*.62,cell*2.3),dpr=devicePixelRatio||1,hh=each*keys.length;
+ cnv.width=w*dpr;cnv.height=hh*dpr;cnv.style.height=hh+'px';c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,hh);
+ keys.forEach((k,i)=>{if(!k)return;const m=SH[k];const rows=m.map((r,y)=>r.some(Boolean)?y:-1).filter(v=>v>=0),cols=[...Array(m.length).keys()].filter(x=>m.some(r=>r[x]));
+  const bs=Math.min(w/4.6,each/2.6),ox=(w-cols.length*bs)/2-cols[0]*bs,oy=i*each+(each-rows.length*bs)/2-rows[0]*bs;
+  for(let y=0;y<m.length;y++)for(let x=0;x<m.length;x++)if(m[y][x])block(c,ox+x*bs,oy+y*bs,bs,COL[k],a)})}
+function drawSide(){mini(hx,hc,[held],canHold?1:.4);mini(nx,nc,queue?queue.slice(0,3):[],1)}
+
+function apply(c){cell=c;const dpr=devicePixelRatio||1;
+ cv.width=W*cell*dpr;cv.height=H*cell*dpr;cv.style.width=W*cell+'px';cv.style.height=H*cell+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
+ document.querySelector('.case').style.gridTemplateColumns=`${W*cell}px minmax(0,1fr)`;drawSide()}
+function size(){const side=92,avW=Math.min(560,innerWidth)-24-20-10-side;
+ const vh=(window.visualViewport?visualViewport.height:innerHeight);
+ let c=Math.max(12,Math.min(34,Math.floor(avW/W)));
+ // 実際のページ高さを測り、画面に収まるまでマスを小さくする
+ apply(c);while(c>12&&document.documentElement.scrollHeight>vh){c--;apply(c)}
+ draw()}
+
+function loop(t){const dt=Math.min(100,t-last);last=t;
+ if(state==='play'){
+  if(clearing){clearT+=dt;if(clearT>=220)finishClear()}
+  else if(cur){if(hit(cur,0,1)){lockT+=dt;if(lockT>=500)lock()}else{lockT=0;dropAcc+=dt;
+   const sp=speed();while(dropAcc>=sp&&!hit(cur,0,1)){cur.y++;dropAcc-=sp}}}
+  rep(dt)}
+ draw();requestAnimationFrame(loop)}
+
+// 長押しリピート
+const R={left:()=>move(-1),right:()=>move(1),down:soft};const held2={};
+function press(a){if(state!=='play')return;if(R[a]){R[a]();held2[a]={t:0,first:true}}else({rot:()=>turn(1),rotL:()=>turn(-1),drop:hard,hold}[a]||(()=>{}))();ui()}
+function release(a){delete held2[a]}
+function rep(dt){for(const a in held2){const h=held2[a];h.t+=dt;const lim=h.first?(a==='down'?60:170):(a==='down'?35:50);if(h.t>=lim){h.t=0;h.first=false;R[a]()}}}
+document.querySelectorAll('.pad button').forEach(b=>{const a=b.dataset.a;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);b.classList.add('on');press(a)});
+ const up=()=>{b.classList.remove('on');release(a)};['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,up))});
+const K={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'rot',KeyX:'rot',KeyZ:'rotL',Space:'drop',KeyC:'hold',ShiftLeft:'hold'};
+addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape'){pause();e.preventDefault();return}
+ if((e.code==='Enter'||e.code==='Space')&&state!=='play'){start();e.preventDefault();return}
+ const a=K[e.code];if(!a)return;e.preventDefault();if(e.repeat)return;press(a)});
+addEventListener('keyup',e=>{const a=K[e.code];if(a)release(a)});
+
+// 盤面ジェスチャー:タップ=回転、横ドラッグ=移動、下フリック=即落下
+let g=null;
+cv.addEventListener('pointerdown',e=>{if(state!=='play')return;e.preventDefault();g={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),moved:false};cv.setPointerCapture?.(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!g)return;const dx=e.clientX-g.x;
+ while(Math.abs(e.clientX-g.x)>=cell){const d=Math.sign(dx);move(d);g.x+=d*cell;g.moved=true}
+ if(e.clientY-g.y>=cell*1.2&&Math.abs(e.clientX-g.sx)<cell){soft();g.y+=cell;g.moved=true}});
+cv.addEventListener('pointerup',e=>{if(!g)return;const dy=e.clientY-g.sy,dt=performance.now()-g.t;
+ if(dy>cell*2.5&&dt<260&&Math.abs(e.clientX-g.sx)<cell*1.5)hard();else if(!g.moved&&dt<300)turn(1);g=null;ui()});
+cv.addEventListener('pointercancel',()=>g=null);
+
+$('goBtn').addEventListener('click',start);
+$('pauseBtn').addEventListener('click',()=>{if(state==='play'||state==='pause')pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
+addEventListener('resize',size);window.visualViewport?.addEventListener('resize',size);
+document.fonts?.ready.then(size);
+grid=Array.from({length:H},()=>Array(W).fill(null));queue=[];
+size();requestAnimationFrame(t=>{last=t;loop(t)});
+}
+</script>
+</body>
+</html>
